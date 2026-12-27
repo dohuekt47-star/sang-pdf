@@ -12,9 +12,9 @@ const stem = n => n.replace(/\.[^.]+$/, '');
 const day = () => { const d = new Date(), p = n => String(n).padStart(2, '0'); return `Tai-lieu-${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`; };
 
 function busy(t) { $('busy').hidden = !t; if (t) $('busy').querySelector('span').textContent = t; return new Promise(r => setTimeout(r, 30)); }
-function toast(t, undo) {
+function toast(t, undo, label = 'Hoàn tác') {
   const [s, b] = $('toast').children;
-  s.textContent = t; b.hidden = !undo; b.onclick = () => { undo(); $('toast').hidden = true; };
+  s.textContent = t; b.hidden = !undo; b.textContent = label; b.onclick = () => { undo(); $('toast').hidden = true; };
   $('toast').hidden = false; clearTimeout(tick); tick = setTimeout(() => $('toast').hidden = true, 6000);
 }
 
@@ -280,7 +280,18 @@ for (const k of OPTS) $(k).onchange = keep;
 $('install-no').onclick = () => { $('install').hidden = true; try { localStorage.setItem('install', 'no'); } catch {} };
 let seen; try { seen = localStorage.getItem('install'); } catch {}
 if (!embedded && !seen && /iPhone|iPad/.test(navigator.userAgent) && !navigator.standalone) $('install').hidden = false;
-if (!embedded && 'serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(() => {});
+if (!embedded && 'serviceWorker' in navigator) {
+  const sw = navigator.serviceWorker, had = !!sw.controller;
+  sw.register('sw.js', { updateViaCache: 'none' }).then(r => {
+    // iPhone thường mở lại ứng dụng từ nền mà không tải lại trang, nên phải tự hỏi bản mới
+    document.addEventListener('visibilitychange', () => { if (!document.hidden) r.update().catch(() => {}); });
+  }).catch(() => {});
+  sw.addEventListener('controllerchange', () => {
+    if (!had) return;
+    if (!items.length && $('busy').hidden) location.reload();
+    else { toast('Đã có bản mới.', () => location.reload(), 'Cập nhật'); clearTimeout(tick); }
+  });
+}
 $('name').value = day();
 (async () => {
   const d = await db; if (!d) return;
