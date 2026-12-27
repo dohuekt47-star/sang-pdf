@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<title>Ảnh và tệp sang PDF</title>
+<meta name="claude:search" content="Ứng dụng chuyển ảnh chụp, ảnh trong thư viện, Word, Excel, TXT và PDF thành một tệp PDF ngay trên điện thoại. Người dùng chụp giấy tờ, cắt và nắn góc, làm rõ chữ, sắp xếp trang rồi lưu hoặc chia sẻ. Nền xám đá, đỏ gạch. Tên gọi khác: máy quét tài liệu, scan PDF, gộp PDF, photo to PDF converter.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="Sang PDF">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" content="#e7e4df" media="(prefers-color-scheme:light)">
+<meta name="theme-color" content="#171513" media="(prefers-color-scheme:dark)">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/icon-180.png">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="stylesheet" href="app.css">
+</head>
+<body class="empty">
+<header>
+  <h1>Ảnh và tệp sang PDF</h1>
+  <button id="clear" class="text">Xóa hết</button>
+</header>
+
+<main>
+  <section id="hero">
+    <svg viewBox="30 22 296 212" role="img" aria-label="Ảnh chụp giấy tờ được xếp thành một tệp PDF">
+      <g transform="rotate(-9 110 130)">
+        <path d="M44 62h122v156H44z" fill="#000" opacity=".18" transform="translate(7 8)"/>
+        <path d="M44 62h122v156H44z" fill="#fff"/><path d="M53 71h104v112H53z" fill="#c9d4d6"/>
+        <circle cx="132" cy="95" r="11" fill="#f4c95d"/><path d="M53 160l32-38 24 26 17-16 31 34v17H53z" fill="#54706b"/><path d="M53 172l40-20 64 25v6H53z" fill="#39514d"/>
+      </g>
+      <path d="M160 30h112l38 38v152H160z" fill="#000" opacity=".2" transform="translate(8 8)"/>
+      <path d="M160 30h112l38 38v152H160z" fill="#fff"/><path d="M272 30l38 38h-38z" fill="#d6d0c7"/>
+      <g fill="#171513"><path d="M180 62h70v7h-70zM180 78h48v5h-48z"/></g>
+      <path d="M180 102h110M180 114h110M180 126h110M180 138h74" stroke="#a9a298" stroke-width="4"/>
+      <path d="M146 162h104v40H146z" fill="#171513"/>
+      <text x="198" y="191" text-anchor="middle" fill="#fff" font-size="25" font-weight="700" font-family="Be,sans-serif">PDF</text>
+    </svg>
+    <p>Ảnh, Word, Excel gộp thành một tệp PDF. Xử lý ngay trên máy, không gửi tài liệu đi đâu.</p>
+  </section>
+
+  <div id="add">
+    <label class="btn"><svg viewBox="0 0 24 24"><path d="M4 7h4l1.5-2.5h5L16 7h4v12H4z"/><circle cx="12" cy="13" r="3.5"/></svg><span>Chụp ảnh</span><input id="in-cam" type="file" accept="image/*" capture="environment"></label>
+    <label class="btn"><svg viewBox="0 0 24 24"><path d="M4 5h16v14H4zM4 16l5-5 4 4 2-2 5 5"/><circle cx="15.5" cy="9" r="1.2"/></svg><span>Thư viện</span><input id="in-lib" type="file" accept="image/*" multiple></label>
+    <label class="btn"><svg viewBox="0 0 24 24"><path d="M6 3h8l4 4v14H6zM14 3v4h4M9 12h6M9 16h6"/></svg><span>Chọn tệp</span><input id="in-file" type="file" multiple accept=".pdf,.docx,.xlsx,.txt,application/pdf,text/plain,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,image/jpeg,image/png,image/heic"></label>
+  </div>
+
+  <ol id="pages" aria-label="Các trang"></ol>
+
+  <details id="options">
+    <summary>Khổ giấy và chất lượng</summary>
+    <div class="fields">
+      <label>Khổ giấy cho ảnh<select id="paper"><option value="a4">A4</option><option value="a5">A5</option><option value="letter">Letter</option><option value="fit">Vừa khít ảnh</option></select></label>
+      <label>Lề<select id="margin"><option value="0">Không lề</option><option value="18">Hẹp</option><option value="42">Rộng</option></select></label>
+      <label>Chất lượng ảnh<select id="quality"><option value="high">Nét, dễ in</option><option value="low">Nhẹ, dễ gửi</option></select></label>
+      <label>Số trong Excel<select id="dots"><option value="1">1.234.567,89</option><option value="">1,234,567.89</option></select></label>
+    </div>
+    <p class="note">Kiểu số áp dụng cho tệp Excel thêm vào sau khi đổi.</p>
+  </details>
+
+  <aside id="install" hidden>
+    <h2>Đưa ra màn hình chính iPhone</h2>
+    <p>Mở trang này bằng Safari, bấm nút Chia sẻ, chọn “Thêm vào MH chính”, rồi bấm Thêm.</p>
+    <button id="install-no" class="text">Đã hiểu</button>
+  </aside>
+</main>
+
+<footer>
+  <label for="name">Tên tệp</label>
+  <input id="name" autocomplete="off" enterkeyhint="done" maxlength="120">
+  <button id="make" class="main">Tạo PDF</button>
+</footer>
+
+<dialog id="edit" aria-label="Chỉnh ảnh">
+  <div class="bar"><button id="e-cancel" class="text">Hủy</button><strong>Chỉnh ảnh</strong><button id="e-done" class="text strong">Xong</button></div>
+  <div id="stage"><div id="fit"><canvas id="cv"></canvas><svg id="crop" viewBox="0 0 1 1" preserveAspectRatio="none"><path fill-rule="evenodd"/><polygon/></svg></div></div>
+  <div class="tools">
+    <div class="seg" role="group" aria-label="Kiểu ảnh"><button data-f="none">Ảnh gốc</button><button data-f="doc">Rõ chữ</button><button data-f="bw">Đen trắng</button></div>
+    <label class="check"><input type="checkbox" id="e-all"> Dùng kiểu này cho mọi ảnh</label>
+    <div class="row"><button id="e-rot">Xoay</button><button id="e-reset">Bỏ cắt</button></div>
+    <p class="note">Kéo bốn góc vào mép tờ giấy để cắt và nắn thẳng.</p>
+  </div>
+</dialog>
+
+<dialog id="done" aria-labelledby="d-title">
+  <h2 id="d-title">PDF đã sẵn sàng</h2>
+  <p id="d-info"></p>
+  <button id="save" class="main">Lưu hoặc chia sẻ</button>
+  <button id="d-close" class="text">Quay lại chỉnh</button>
+  <p id="d-err" role="alert"></p>
+</dialog>
+
+<div id="toast" role="status" hidden><span></span><button hidden>Hoàn tác</button></div>
+<div id="busy" role="status" hidden><div><i></i><span></span></div></div>
+<script src="lib/pdf-lib.min.js"></script>
+<script src="render.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
