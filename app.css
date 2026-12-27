@@ -70,7 +70,7 @@ dialog{border:0;padding:0;background:var(--bg);color:var(--ink)}dialog::backdrop
 .seg{display:grid;grid-template-columns:repeat(3,1fr)}.seg button{border-radius:0;padding:0 4px}.seg button:first-child{border-radius:8px 0 0 8px}.seg button:last-child{border-radius:0 8px 8px 0}
 .seg [aria-pressed=true]{background:var(--ink);color:var(--bg);font-weight:700}
 .check{display:flex;align-items:center;gap:10px;min-height:44px}.check input{width:22px;height:22px;accent-color:#c8371e}
-.row{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.row{display:grid;grid-template-columns:1.6fr 1fr 1fr;gap:8px}.row button{padding:0 6px}
 #done{width:min(92vw,400px);border-radius:14px;padding:24px;background:var(--panel)}#done button{width:100%;margin-top:8px}#done p{margin:0 0 8px;overflow-wrap:anywhere}#d-err{color:var(--link)}
 #toast{position:fixed;left:50%;bottom:calc(110px + env(safe-area-inset-bottom,0px));transform:translateX(-50%);width:max-content;max-width:calc(100vw - 32px);display:flex;align-items:center;gap:12px;padding:10px 16px;border-radius:8px;background:var(--ink);color:var(--bg);z-index:5}
 #toast button{background:none;border:0;padding:0;font-weight:700;text-decoration:underline;color:inherit;flex:none}

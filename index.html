@@ -78,8 +78,8 @@
   <div class="tools">
     <div class="seg" role="group" aria-label="Kiểu ảnh"><button data-f="none">Ảnh gốc</button><button data-f="doc">Rõ chữ</button><button data-f="bw">Đen trắng</button></div>
     <label class="check"><input type="checkbox" id="e-all"> Dùng kiểu này cho mọi ảnh</label>
-    <div class="row"><button id="e-rot">Xoay</button><button id="e-reset">Bỏ cắt</button></div>
-    <p class="note">Kéo bốn góc vào mép tờ giấy để cắt và nắn thẳng.</p>
+    <div class="row"><button id="e-auto">Tự nhận mép</button><button id="e-rot">Xoay</button><button id="e-reset">Bỏ cắt</button></div>
+    <p class="note" id="e-note">Kéo bốn góc vào mép tờ giấy để cắt và nắn thẳng.</p>
   </div>
 </dialog>
 
@@ -95,6 +95,7 @@
 <div id="busy" role="status" hidden><div><i></i><span></span></div></div>
 <script src="lib/pdf-lib.min.js"></script>
 <script src="render.js"></script>
+<script src="scan.js"></script>
 <script src="app.js"></script>
 </body>
 </html>

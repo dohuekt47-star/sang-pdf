@@ -101,6 +101,13 @@ function enhance(c, mode) {
   }
   ctx(c).putImageData(im, 0, 0); free(mid); return c;
 }
+// Tự nhận mép giấy; không đủ chắc chắn thì trả về null để giữ nguyên ảnh
+function paperQuad(c) {
+  const k = 360 / Math.max(c.width, c.height), s = canvas(c.width * k, c.height * k);
+  ctx(s).drawImage(c, 0, 0, s.width, s.height);
+  let q = null; try { q = findPaper(ctx(s).getImageData(0, 0, s.width, s.height)); } catch (e) { console.error(e); }
+  free(s); return q && q.score > .55 ? q.map(p => [...p]) : null;
+}
 async function bake(it) {
   const im = await decode(it.src), c = enhance(warp(drawTurned(im, it.rot, MAX), it.quad), it.filter);
   it.out = await toJpeg(c, .88); it.w = c.width; it.h = c.height; free(c);
@@ -110,15 +117,16 @@ async function bake(it) {
 // ---------- Thêm tệp
 async function add(files) {
   const fails = [];
-  let n = 0;
+  let n = 0, cut = 0;
   for (const f of files) {
     n++;
     await busy(files.length > 1 ? `Đang thêm ${n}/${files.length}` : 'Đang thêm…');
     try {
       const ext = (f.name.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
       if (f.type.startsWith('image/') || /^(jpe?g|png|heic|heif|webp|gif|bmp)$/.test(ext)) {
-        const im = await decode(f), c = drawTurned(im, 0, MAX), src = await toJpeg(c, .92); free(c);
-        const it = { id: uid(), kind: 'img', name: f.name, src, rot: 0, quad: FULL(), filter: 'none' };
+        const im = await decode(f), c = drawTurned(im, 0, MAX), quad = paperQuad(c), src = await toJpeg(c, .92); free(c);
+        const it = { id: uid(), kind: 'img', name: f.name, src, rot: 0, quad: quad || FULL(), filter: quad ? 'doc' : 'none' };
+        if (quad) cut++;
         await bake(it); items.push(it);
       } else if (ext === 'pdf' || f.type === 'application/pdf') {
         let d;
@@ -134,7 +142,8 @@ async function add(files) {
     } catch (e) { console.error(e); fails.push(`${f.name}: ${/[à-ỹđ]/i.test(e.message) ? e.message : 'Không đọc được nội dung tệp.'}`); }
   }
   busy(); draw(); keep();
-  if (fails.length) toast(fails.join(' ')); 
+  if (fails.length) toast(fails.join(' '));
+  else if (cut) toast(`Đã tự cắt và làm rõ ${cut} ảnh. Chạm vào ảnh để xem lại góc.`);
 }
 for (const id of ['in-cam', 'in-lib', 'in-file']) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) add(f); };
 addEventListener('dragover', e => e.preventDefault());
@@ -196,10 +205,16 @@ function fit() {
 const stageRO = new ResizeObserver(fit); stageRO.observe($('stage'));
 async function openEdit(it) {
   try { ed = { it, im: await decode(it.src), rot: it.rot, quad: it.quad.map(p => [...p]), filter: it.filter }; } catch (e) { return toast(e.message); }
+  $('e-note').textContent = 'Kéo bốn góc vào mép tờ giấy để cắt và nắn thẳng.';
   $('e-all').checked = false; $('edit').showModal(); stageDraw();
 }
 for (const b of document.querySelectorAll('.seg button')) b.onclick = () => { ed.filter = b.dataset.f; stageDraw(); };
 $('e-rot').onclick = () => { ed.rot = (ed.rot + 1) % 4; const q = ed.quad.map(([x, y]) => [1 - y, x]); ed.quad = [q[3], q[0], q[1], q[2]]; stageDraw(); };
+$('e-auto').onclick = () => {
+  const c = drawTurned(ed.im, ed.rot, 1100), q = paperQuad(c); free(c);
+  $('e-note').textContent = q ? 'Đã nhận mép giấy. Kéo góc nếu cần chỉnh thêm.' : 'Không nhận rõ mép giấy. Hãy kéo bốn góc bằng tay.';
+  if (q) { ed.quad = q; quadDraw(); }
+};
 $('e-reset').onclick = () => { ed.quad = FULL(); quadDraw(); };
 $('e-cancel').onclick = () => $('edit').close();
 $('edit').onclose = () => { ed = null; };
