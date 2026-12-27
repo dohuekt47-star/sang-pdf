@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="vi"><head><meta charset="utf-8"><title>Cập nhật Sang PDF</title>
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>body{margin:0;padding:48px 24px;background:#e7e4df;color:#171513;font:18px/1.5 -apple-system,sans-serif}h1{font-size:28px;line-height:1.2}a{display:block;margin-top:24px;padding:14px;border-radius:8px;background:#c8371e;color:#fff;text-align:center;font-weight:700;text-decoration:none}[hidden]{display:none}</style></head>
+<body><h1 id="t">Đang tải bản mới…</h1><p id="p">Chị giữ nguyên trang này.</p><a id="go" href="./" hidden>Mở ứng dụng</a>
+<script>
+(async () => {
+  const $ = i => document.getElementById(i);
+  try {
+    const get = f => fetch(f, { cache: 'reload' }).then(r => { if (!r.ok) throw new Error(f); return r.text(); });
+    // Có mạng thì mới xóa bản cũ trong máy
+    const regs = navigator.serviceWorker ? await navigator.serviceWorker.getRegistrations() : [];
+    await fetch('cap-nhat.html?' + Date.now(), { cache: 'no-store' });
+    for (const k of await caches.keys()) if (k.startsWith('sang-pdf-')) await caches.delete(k);
+    for (const r of regs) if (r.scope.includes('/sang-pdf/') || location.hostname === 'localhost') await r.unregister();
+    const [html] = await Promise.all(['./', 'index.html', 'app.js', 'app.css', 'render.js', 'scan.js', 'sw.js'].map(get));
+    const v = html.match(/Phiên bản (\d+)/);
+    $('t').textContent = 'Đã tải Phiên bản ' + (v ? v[1] : 'mới');
+    $('p').textContent = 'Bấm nút dưới đây để mở ứng dụng.';
+    $('go').hidden = false;
+  } catch (e) { $('t').textContent = 'Chưa tải được bản mới'; $('p').textContent = 'Kiểm tra mạng rồi tải lại trang này. (' + e.message + ')'; }
+})();
+</script></body></html>
