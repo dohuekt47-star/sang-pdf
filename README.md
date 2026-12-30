@@ -12,7 +12,7 @@ Sau lần mở đầu tiên, ứng dụng chạy được khi không có mạng.
 ## Các tệp chính
 
 - `app.js`: giao diện, chụp, cắt, nắn, làm rõ ảnh, ghép PDF
-- `scan.js`: tự nhận mép tờ giấy trong ảnh
+- `scan.js`: tự nhận mép tờ giấy, làm phẳng giấy cong, xóa nền, làm rõ chữ
 - `render.js`: chuyển Word (.docx), Excel (.xlsx), TXT sang PDF
 - `lib/`: pdf-lib, fontkit, docx-preview, JSZip, ExcelJS, SSF
 - `fonts/`: Be Vietnam Pro (giao diện), Liberation Serif (tương đương Times New Roman, dùng trong PDF)

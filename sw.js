@@ -1,5 +1,5 @@
 // Lưu toàn bộ ứng dụng vào máy để dùng khi không có mạng. Đổi số phiên bản mỗi lần cập nhật (cả dòng "Phiên bản" trong index.html).
-const V = 'sang-pdf-3';
+const V = 'sang-pdf-4';
 const FILES = ['./', 'index.html', 'app.css', 'app.js', 'render.js', 'scan.js', 'manifest.webmanifest',
   ...['pdf-lib.min', 'fontkit.min', 'jszip.min', 'docx-preview.min', 'exceljs.min', 'ssf'].map(f => `lib/${f}.js`),
   ...['Regular', 'Bold', 'Italic', 'BoldItalic'].map(f => `fonts/serif-${f}.ttf`),

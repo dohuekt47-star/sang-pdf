@@ -47,69 +47,17 @@ function drawTurned(im, rot, max) {
   x.translate(c.width / 2, c.height / 2); x.rotate(rot * Math.PI / 2); x.drawImage(im, -w / 2, -h / 2, w, h);
   return c;
 }
-const isFull = q => q.every((p, i) => Math.abs(p[0] - FULL()[i][0]) < .004 && Math.abs(p[1] - FULL()[i][1]) < .004);
-// Nắn tứ giác thành hình chữ nhật
-function warp(src, quad) {
-  if (isFull(quad)) return src;
-  const [a, b, c, d] = quad.map(p => [p[0] * (src.width - 1), p[1] * (src.height - 1)]), len = (p, q) => Math.hypot(p[0] - q[0], p[1] - q[1]);
-  const W = Math.max(8, Math.round(Math.max(len(a, b), len(d, c)))), H = Math.max(8, Math.round(Math.max(len(a, d), len(b, c))));
-  const sx = a[0] - b[0] + c[0] - d[0], sy = a[1] - b[1] + c[1] - d[1], dx1 = b[0] - c[0], dx2 = d[0] - c[0], dy1 = b[1] - c[1], dy2 = d[1] - c[1];
-  const det = dx1 * dy2 - dx2 * dy1 || 1e-9, g = (sx * dy2 - dx2 * sy) / det, h = (dx1 * sy - sx * dy1) / det;
-  const A = b[0] - a[0] + g * b[0], B = d[0] - a[0] + h * d[0], D = b[1] - a[1] + g * b[1], E = d[1] - a[1] + h * d[1];
-  const S = ctx(src).getImageData(0, 0, src.width, src.height).data, out = canvas(W, H), o = ctx(out).createImageData(W, H), O = o.data, sw = src.width, mx = sw - 2, my = src.height - 2;
-  for (let y = 0, i = 0; y < H; y++) { const v = y / (H - 1); for (let x = 0; x < W; x++, i += 4) {
-    const u = x / (W - 1), z = g * u + h * v + 1, px = Math.min(mx, Math.max(0, (A * u + B * v + a[0]) / z)), py = Math.min(my, Math.max(0, (D * u + E * v + a[1]) / z));
-    const x0 = px | 0, y0 = py | 0, fx = px - x0, fy = py - y0, p = (y0 * sw + x0) * 4, q = p + sw * 4;
-    for (let k = 0; k < 3; k++) O[i + k] = (S[p + k] * (1 - fx) + S[p + 4 + k] * fx) * (1 - fy) + (S[q + k] * (1 - fx) + S[q + 4 + k] * fx) * fy;
-    O[i + 3] = 255;
-  } }
-  ctx(out).putImageData(o, 0, 0); free(src); return out;
-}
-// Làm rõ chữ: ước lượng nền giấy rồi chia ảnh cho nền để xóa bóng tối
-function enhance(c, mode) {
-  if (mode === 'none') return c;
-  const W = c.width, H = c.height, k = 48 / Math.max(W, H), w = Math.max(2, Math.round(W * k)), h = Math.max(2, Math.round(H * k));
-  let mid = canvas(w * 6, h * 6); ctx(mid).drawImage(c, 0, 0, mid.width, mid.height);
-  const M = ctx(mid).getImageData(0, 0, mid.width, mid.height).data;
-  // Mỗi ô nền lấy mức sáng cao trong ô và các ô kề, để chữ không bị coi là nền
-  let bg = new Float32Array(w * h * 3);
-  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let n = 0; n < 3; n++) {
-    const v = []; for (let j = 0; j < 6; j++) for (let i = 0; i < 6; i++) v.push(M[((y * 6 + j) * w * 6 + x * 6 + i) * 4 + n]);
-    v.sort((a, b) => a - b); bg[(y * w + x) * 3 + n] = v[30];
-  }
-  for (const f of [(a, b) => Math.max(a, b), null]) {
-    const t = new Float32Array(bg.length);
-    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) for (let n = 0; n < 3; n++) {
-      let s = 0, m = 0; for (let j = -1; j < 2; j++) for (let i = -1; i < 2; i++) { const X = x + i, Y = y + j; if (X < 0 || Y < 0 || X >= w || Y >= h) continue; const q = bg[(Y * w + X) * 3 + n]; s = f ? f(s, q) : s + q; m++; }
-      t[(y * w + x) * 3 + n] = f ? s : s / m;
-    }
-    bg = t;
-  }
-  const im = ctx(c).getImageData(0, 0, W, H), P = im.data;
-  for (let y = 0, i = 0; y < H; y++) {
-    const gy = Math.min(h - 1.001, Math.max(0, (y + .5) / H * h - .5)), y0 = gy | 0, fy = gy - y0;
-    for (let x = 0; x < W; x++, i += 4) {
-      const gx = Math.min(w - 1.001, Math.max(0, (x + .5) / W * w - .5)), x0 = gx | 0, fx = gx - x0, p = (y0 * w + x0) * 3, q = p + w * 3;
-      let sum = 0;
-      for (let n = 0; n < 3; n++) {
-        const b = (bg[p + n] * (1 - fx) + bg[p + 3 + n] * fx) * (1 - fy) + (bg[q + n] * (1 - fx) + bg[q + 3 + n] * fx) * fy;
-        const r = P[i + n] / Math.max(40, b); sum += r;
-        if (mode === 'doc') P[i + n] = (r - .18) / .74 * 255;
-      }
-      if (mode === 'bw') P[i] = P[i + 1] = P[i + 2] = (sum / 3 - .42) / .4 * 255;
-    }
-  }
-  ctx(c).putImageData(im, 0, 0); free(mid); return c;
-}
+const pixels = c => ctx(c).getImageData(0, 0, c.width, c.height);
+const shrink = (c, max) => { const k = Math.min(1, max / Math.max(c.width, c.height)), s = canvas(c.width * k, c.height * k); ctx(s).drawImage(c, 0, 0, s.width, s.height); const d = pixels(s); free(s); return d; };
+const toCanvas = im => { const c = canvas(im.width, im.height); ctx(c).putImageData(im instanceof ImageData ? im : new ImageData(im.data, im.width, im.height), 0, 0); return c; };
 // Tự nhận mép giấy; không đủ chắc chắn thì trả về null để giữ nguyên ảnh
 function paperQuad(c) {
-  const k = 360 / Math.max(c.width, c.height), s = canvas(c.width * k, c.height * k);
-  ctx(s).drawImage(c, 0, 0, s.width, s.height);
-  let q = null; try { q = findPaper(ctx(s).getImageData(0, 0, s.width, s.height)); } catch (e) { console.error(e); }
-  free(s); return q && q.score > .55 ? q.map(p => [...p]) : null;
+  let q = null; try { q = findPaper(shrink(c, 360)); } catch (e) { console.error(e); }
+  return q && q.score > .55 ? q.map(p => [...p]) : null;
 }
 async function bake(it) {
-  const im = await decode(it.src), c = enhance(warp(drawTurned(im, it.rot, MAX), it.quad), it.filter);
+  const im = await decode(it.src), t = drawTurned(im, it.rot, MAX), small = shrink(t, 360), src = pixels(t); free(t);
+  const flat = straighten(src, small, it.quad, !!it.flat), c = toCanvas(it.filter === 'none' ? flat : cleanUp(flat, it.filter, !!it.flat));
   it.out = await toJpeg(c, .88); it.w = c.width; it.h = c.height; free(c);
   URL.revokeObjectURL(urls.get(it.id)); urls.delete(it.id);
 }
@@ -124,8 +72,8 @@ async function add(files) {
     try {
       const ext = (f.name.match(/\.([^.]+)$/)?.[1] || '').toLowerCase();
       if (f.type.startsWith('image/') || /^(jpe?g|png|heic|heif|webp|gif|bmp)$/.test(ext)) {
-        const im = await decode(f), c = drawTurned(im, 0, MAX), quad = paperQuad(c), src = await toJpeg(c, .92); free(c);
-        const it = { id: uid(), kind: 'img', name: f.name, src, rot: 0, quad: quad || FULL(), filter: quad ? 'doc' : 'none' };
+        const im = await decode(f), c = drawTurned(im, 0, MAX), quad = paperQuad(c) || f.quad, src = await toJpeg(c, .92); free(c);
+        const it = { id: uid(), kind: 'img', name: f.name, src, rot: 0, quad: quad || FULL(), filter: quad ? 'doc' : 'none', flat: !!quad };
         if (quad) cut++;
         await bake(it); items.push(it);
       } else if (ext === 'pdf' || f.type === 'application/pdf') {
@@ -143,9 +91,9 @@ async function add(files) {
   }
   busy(); draw(); keep();
   if (fails.length) toast(fails.join(' '));
-  else if (cut) toast(`Đã tự cắt và làm rõ ${cut} ảnh. Chạm vào ảnh để xem lại góc.`);
+  else if (cut) toast(`Đã cắt, làm phẳng và xóa nền ${cut} ảnh. Chạm vào ảnh để chỉnh lại.`);
 }
-for (const id of ['in-cam', 'in-lib', 'in-file']) $(id).onchange = e => { const f = [...e.target.files]; e.target.value = ''; if (f.length) add(f); };
+for (const id of ['in-cam', 'in-lib', 'in-file']) $(id).onchange = e => { const f = [...(id === 'in-cam' ? camStop() : []), ...e.target.files]; e.target.value = ''; if (f.length) add(f); };
 addEventListener('dragover', e => e.preventDefault());
 addEventListener('drop', e => { e.preventDefault(); if (e.dataTransfer.files.length) add([...e.dataTransfer.files]); });
 
@@ -193,7 +141,8 @@ function quadDraw() {
   grips.forEach((b, i) => { b.style.left = ed.quad[i][0] * 100 + '%'; b.style.top = ed.quad[i][1] * 100 + '%'; });
 }
 function stageDraw() {
-  const c = enhance(drawTurned(ed.im, ed.rot, 1100), ed.filter), cv = $('cv');
+  let c = drawTurned(ed.im, ed.rot, 1100); const cv = $('cv');
+  if (ed.filter !== 'none') { const d = cleanUp(pixels(c), ed.filter, false); ctx(c).putImageData(d, 0, 0); }
   cv.width = c.width; cv.height = c.height; cv.getContext('2d').drawImage(c, 0, 0); free(c); fit(); quadDraw();
   for (const b of document.querySelectorAll('.seg button')) b.setAttribute('aria-pressed', b.dataset.f === ed.filter);
 }
@@ -204,31 +153,96 @@ function fit() {
 }
 const stageRO = new ResizeObserver(fit); stageRO.observe($('stage'));
 async function openEdit(it) {
-  try { ed = { it, im: await decode(it.src), rot: it.rot, quad: it.quad.map(p => [...p]), filter: it.filter }; } catch (e) { return toast(e.message); }
+  try { ed = { it, im: await decode(it.src), rot: it.rot, quad: it.quad.map(p => [...p]), filter: it.filter }; $('e-flat').checked = !!it.flat; } catch (e) { return toast(e.message); }
   $('e-note').textContent = 'Kéo bốn góc vào mép tờ giấy để cắt và nắn thẳng.';
   $('e-all').checked = false; $('edit').showModal(); stageDraw();
 }
-for (const b of document.querySelectorAll('.seg button')) b.onclick = () => { ed.filter = b.dataset.f; stageDraw(); };
+for (const b of document.querySelectorAll('.seg button')) b.onclick = () => { ed.filter = b.dataset.f; if (ed.filter !== 'none') $('e-flat').checked = true; stageDraw(); };
 $('e-rot').onclick = () => { ed.rot = (ed.rot + 1) % 4; const q = ed.quad.map(([x, y]) => [1 - y, x]); ed.quad = [q[3], q[0], q[1], q[2]]; stageDraw(); };
 $('e-auto').onclick = () => {
   const c = drawTurned(ed.im, ed.rot, 1100), q = paperQuad(c); free(c);
   $('e-note').textContent = q ? 'Đã nhận mép giấy. Kéo góc nếu cần chỉnh thêm.' : 'Không nhận rõ mép giấy. Hãy kéo bốn góc bằng tay.';
-  if (q) { ed.quad = q; quadDraw(); }
+  if (q) { ed.quad = q; $('e-flat').checked = true; quadDraw(); }
 };
 $('e-reset').onclick = () => { ed.quad = FULL(); quadDraw(); };
 $('e-cancel').onclick = () => $('edit').close();
 $('edit').onclose = () => { ed = null; };
 $('e-done').onclick = async () => {
-  const { it, rot, quad, filter } = ed, all = $('e-all').checked;
+  const { it, rot, quad, filter } = ed, all = $('e-all').checked, flat = $('e-flat').checked;
   // Bốn góc phải tạo thành hình lồi, nếu không ảnh sẽ bị xoắn
   const ok = quad.every((p, i) => { const a = quad[(i + 1) % 4], b = quad[(i + 2) % 4]; return (a[0] - p[0]) * (b[1] - a[1]) - (a[1] - p[1]) * (b[0] - a[0]) > .0005; });
   $('edit').close();
   if (!ok) return toast('Bốn góc bị chéo nhau nên chưa cắt được. Hãy kéo lại.');
-  Object.assign(it, { rot, quad, filter });
+  Object.assign(it, { rot, quad, filter, flat });
   const todo = items.filter(x => x === it || (all && x.kind === 'img' && x.filter !== filter));
   try { for (const [i, x] of todo.entries()) { await busy(todo.length > 1 ? `Đang chỉnh ${i + 1}/${todo.length}` : 'Đang chỉnh…'); x.filter = filter; await bake(x); } } catch (e) { toast(e.message); }
   busy(); draw(); keep();
 };
+
+// ---------- Camera nhận góc trực tiếp
+let cam = null, eye;
+const look = data => new Promise(ok => { // tìm mép trong Worker cho hình không giật, không có thì chạy tại chỗ
+  if (eye === undefined) try { eye = new Worker('scan.js'); eye.onerror = () => { eye = null; }; } catch { eye = null; }
+  const here = () => { const q = findPaper(data); ok(q && { quad: q.map(p => [...p]), score: q.score }); };
+  if (!eye) return here();
+  const t = setTimeout(() => { eye = null; here(); }, 4000);
+  eye.onmessage = e => { clearTimeout(t); ok(e.data); };
+  eye.postMessage(data);
+});
+const hint = t => { if ($('c-hint').textContent !== t) $('c-hint').textContent = t; };
+function camFit() {
+  const v = $('c-video'), s = $('c-stage'); if (!v.videoWidth) return;
+  const k = Math.min(s.clientWidth / v.videoWidth, s.clientHeight / v.videoHeight);
+  $('c-fit').style.width = v.videoWidth * k + 'px'; $('c-fit').style.height = v.videoHeight * k + 'px';
+}
+const camRO = new ResizeObserver(camFit); camRO.observe($('c-stage'));
+async function camStart() {
+  const me = cam; hint('Đang mở camera…');
+  try {
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error('none');
+    const st = await navigator.mediaDevices.getUserMedia({ audio: false, video: { facingMode: { ideal: 'environment' }, width: { ideal: 3840 }, height: { ideal: 2160 } } });
+    if (cam !== me) return st.getTracks().forEach(t => t.stop());
+    me.stream = st; $('c-video').srcObject = st; await $('c-video').play(); camFit(); $('c-shoot').disabled = false; camLoop(me);
+  } catch (e) { console.error(e); if (cam === me) hint('Chưa mở được camera ở đây. Hãy cho phép dùng camera, hoặc bấm “Camera iPhone” bên dưới.'); }
+}
+async function camLoop(me) {
+  const v = $('c-video'); let last = null, still = 0;
+  while (cam === me && me.stream?.active) {
+    if (v.videoWidth && !document.hidden) {
+      const s = canvas(v.videoWidth * 320 / Math.max(v.videoWidth, v.videoHeight), v.videoHeight * 320 / Math.max(v.videoWidth, v.videoHeight));
+      ctx(s).drawImage(v, 0, 0, s.width, s.height); const d = pixels(s); free(s);
+      const r = await look(d); if (cam !== me) return;
+      const q = r && r.score > .55 ? r.quad : null, gap = q && last ? Math.max(...q.map((p, i) => Math.hypot(p[0] - last[i][0], p[1] - last[i][1]))) : 1;
+      me.quad = q; $('c-poly').setAttribute('points', q ? q.map(p => p.join(' ')).join(' ') : '');
+      still = q && gap < .02 ? still + 1 : 0; last = q;
+      if (!q || (me.shot && Math.max(...q.map((p, i) => Math.hypot(p[0] - me.shot[i][0], p[1] - me.shot[i][1]))) > .12)) me.shot = null; // đã đổi tờ khác
+      $('c-poly').classList.toggle('ok', still > 1);
+      hint(!q ? 'Đưa cả tờ giấy vào khung, nền sẫm màu là tốt nhất' : me.shot ? 'Đã chụp. Đổi sang tờ khác hoặc bấm Xong' : $('c-auto').checked ? 'Đã nhận bốn góc, giữ yên máy…' : 'Đã nhận bốn góc, bấm nút tròn để chụp');
+      if (still >= 4 && !me.shot && $('c-auto').checked) await camShoot();
+    }
+    await new Promise(r => setTimeout(r, 180));
+  }
+}
+async function camShoot() {
+  const v = $('c-video'), me = cam; if (!me || me.busy || !v.videoWidth) return;
+  me.busy = true;
+  try {
+    const c = canvas(v.videoWidth, v.videoHeight), quad = me.quad; c.getContext('2d').drawImage(v, 0, 0);
+    $('c-fit').classList.remove('flash'); void $('c-fit').offsetWidth; $('c-fit').classList.add('flash');
+    me.shot = quad || FULL();
+    const f = new File([await toJpeg(c, .93)], `Trang-${me.shots.length + 1}.jpg`, { type: 'image/jpeg' }); free(c);
+    f.quad = quad; me.shots.push(f); $('c-done').textContent = `Xong (${me.shots.length})`;
+  } catch (e) { hint(e.message); }
+  me.busy = false;
+}
+function camStop() { const m = cam; cam = null; m?.stream?.getTracks().forEach(t => t.stop()); $('c-video').srcObject = null; $('c-poly').setAttribute('points', ''); if ($('cam').open) $('cam').close(); return m?.shots || []; }
+$('open-cam').onclick = () => { cam = { shots: [] }; $('c-done').textContent = 'Xong'; $('c-shoot').disabled = true; $('cam').showModal(); camStart(); };
+$('c-shoot').onclick = camShoot;
+$('c-done').onclick = () => { const f = camStop(); if (f.length) add(f); };
+$('cam').addEventListener('cancel', e => { e.preventDefault(); $('c-done').click(); });
+try { $('c-auto').checked = localStorage.getItem('auto') !== 'no'; } catch {}
+$('c-auto').onchange = () => { try { localStorage.setItem('auto', $('c-auto').checked ? 'yes' : 'no'); } catch {} };
+document.addEventListener('visibilitychange', () => { if (!document.hidden && cam && cam.stream && !cam.stream.active) camStart(); }); // iPhone tắt camera khi rời ứng dụng
 
 // ---------- Tạo PDF
 const PAPER = { a4: [595.28, 841.89], a5: [419.53, 595.28], letter: [612, 792] };
@@ -288,7 +302,7 @@ if (!embedded && 'serviceWorker' in navigator) {
   }).catch(() => {});
   sw.addEventListener('controllerchange', () => {
     if (!had) return;
-    if (!items.length && $('busy').hidden) location.reload();
+    if (!items.length && !cam && $('busy').hidden) location.reload();
     else { toast('Đã có bản mới.', () => location.reload(), 'Cập nhật'); clearTimeout(tick); }
   });
 }
